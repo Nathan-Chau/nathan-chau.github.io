@@ -1,12 +1,666 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="dark">
 <head>
-  <title>Nathan test website</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Calculator</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Tailwind Configuration for Custom Fonts & Colors -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#09090b',
+                        surface: '#121215',
+                        keyDark: '#1c1c21',
+                        keyHover: '#27272e',
+                        keyAction: '#27272f',
+                        accent: '#6366f1',
+                        accentHover: '#4f46e5',
+                    }
+                }
+            }
+        }
+    </script>
 </head>
-<body>
+<body class="bg-obsidian text-zinc-100 min-h-screen flex items-center justify-center p-4 sm:p-6 font-sans antialiased selection:bg-accent selection:text-white">
 
-<h1>My First Heading</h1>
-<p>My first paragraph.</p>
+    <!-- Main Container: Responsive Flex/Grid Layout for Calculator + History -->
+    <main class="w-full max-w-4xl flex flex-col lg:flex-row gap-6 items-stretch justify-center">
+        
+        <!-- Calculator Chassis -->
+        <section aria-label="Calculator" class="w-full lg:w-[400px] bg-surface border border-zinc-800/80 rounded-3xl p-5 sm:p-6 shadow-2xl shadow-black/80 flex flex-col justify-between shrink-0">
+            
+            <!-- Top Header Bar -->
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                    <span class="text-xs font-medium tracking-wider uppercase text-zinc-400">Calc Pro</span>
+                </div>
+                <!-- Mobile History Toggle Button -->
+                <button id="toggle-history-btn" type="button" class="lg:hidden text-xs font-medium text-zinc-400 hover:text-zinc-200 bg-zinc-800/60 hover:bg-zinc-800 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>History</span>
+                </button>
+            </div>
 
+            <!-- Display Screen -->
+            <div class="bg-obsidian/90 border border-zinc-800/90 rounded-2xl p-4 sm:p-5 mb-5 flex flex-col items-end justify-end min-h-[120px] sm:min-h-[136px] overflow-hidden relative group">
+                <!-- Copy Feedback Toast inside Display -->
+                <div id="copy-toast" class="absolute top-3 left-3 text-[11px] font-medium bg-zinc-800 text-zinc-200 px-2.5 py-1 rounded-md opacity-0 transition-opacity duration-200 pointer-events-none">
+                    Copied!
+                </div>
+                
+                <!-- Copy Result Button -->
+                <button id="copy-btn" type="button" title="Copy result" class="absolute top-3 right-3 text-zinc-500 hover:text-zinc-300 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity p-1.5 rounded-lg hover:bg-zinc-800/60">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                </button>
+
+                <!-- Previous Operand / Equation Display -->
+                <div id="previous-operand" class="font-mono text-zinc-400 text-sm sm:text-base min-h-[24px] tracking-tight break-all text-right w-full mb-1"></div>
+                
+                <!-- Current Operand Display -->
+                <div id="current-operand" class="font-mono text-white text-3xl sm:text-4xl font-semibold tracking-tight break-all text-right w-full leading-tight">0</div>
+            </div>
+
+            <!-- Keypad Grid -->
+            <div class="grid grid-cols-4 gap-2.5 sm:gap-3" role="group" aria-label="Calculator Keypad">
+                <!-- Row 1: Utility & Division -->
+                <button type="button" data-action="clear" data-key="Escape" class="calc-btn bg-keyAction hover:bg-zinc-700/80 active:scale-95 text-rose-400 font-medium text-base sm:text-lg h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    AC
+                </button>
+                <button type="button" data-action="sign" class="calc-btn bg-keyAction hover:bg-zinc-700/80 active:scale-95 text-zinc-200 font-medium text-base sm:text-lg h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    +/-
+                </button>
+                <button type="button" data-action="percent" data-key="%" class="calc-btn bg-keyAction hover:bg-zinc-700/80 active:scale-95 text-zinc-200 font-medium text-base sm:text-lg h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    %
+                </button>
+                <button type="button" data-operator="/" data-key="/" class="calc-btn bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 text-indigo-400 font-semibold text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    ÷
+                </button>
+
+                <!-- Row 2: 7, 8, 9, Multiply -->
+                <button type="button" data-number="7" data-key="7" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    7
+                </button>
+                <button type="button" data-number="8" data-key="8" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    8
+                </button>
+                <button type="button" data-number="9" data-key="9" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    9
+                </button>
+                <button type="button" data-operator="*" data-key="*" class="calc-btn bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 text-indigo-400 font-semibold text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    ×
+                </button>
+
+                <!-- Row 3: 4, 5, 6, Subtract -->
+                <button type="button" data-number="4" data-key="4" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    4
+                </button>
+                <button type="button" data-number="5" data-key="5" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    5
+                </button>
+                <button type="button" data-number="6" data-key="6" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    6
+                </button>
+                <button type="button" data-operator="-" data-key="-" class="calc-btn bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 text-indigo-400 font-semibold text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    −
+                </button>
+
+                <!-- Row 4: 1, 2, 3, Add -->
+                <button type="button" data-number="1" data-key="1" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    1
+                </button>
+                <button type="button" data-number="2" data-key="2" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    2
+                </button>
+                <button type="button" data-number="3" data-key="3" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    3
+                </button>
+                <button type="button" data-operator="+" data-key="+" class="calc-btn bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 text-indigo-400 font-semibold text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    +
+                </button>
+
+                <!-- Row 5: 0, Decimal, DEL, Equals -->
+                <button type="button" data-number="0" data-key="0" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    0
+                </button>
+                <button type="button" data-number="." data-key="." class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-100 font-mono font-medium text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    .
+                </button>
+                <button type="button" data-action="delete" data-key="Backspace" aria-label="Delete" class="calc-btn bg-keyDark hover:bg-keyHover active:scale-95 text-zinc-300 font-medium text-sm sm:text-base h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-sm">
+                    DEL
+                </button>
+                <button type="button" data-action="equals" data-key="Enter" class="calc-btn bg-accent hover:bg-accentHover active:scale-95 text-white font-semibold text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl transition-all duration-150 select-none flex items-center justify-center shadow-lg shadow-indigo-500/25">
+                    =
+                </button>
+            </div>
+        </section>
+
+        <!-- Calculation History Panel -->
+        <aside id="history-panel" aria-label="Calculation History" class="hidden lg:flex w-full lg:w-[340px] bg-surface border border-zinc-800/80 rounded-3xl p-5 sm:p-6 shadow-2xl shadow-black/80 flex-col max-h-[420px] lg:max-h-[600px]">
+            <div class="flex items-center justify-between pb-4 border-b border-zinc-800/80">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <h2 class="text-sm font-semibold text-zinc-200 tracking-wide">History</h2>
+                </div>
+                <button id="clear-history-btn" type="button" class="text-xs font-medium text-zinc-500 hover:text-rose-400 transition-colors px-2 py-1 rounded-lg hover:bg-zinc-800/60 disabled:opacity-40 disabled:pointer-events-none" disabled>
+                    Clear All
+                </button>
+            </div>
+
+            <!-- History List Container -->
+            <div id="history-list" class="flex-1 overflow-y-auto mt-4 space-y-2.5 pr-1">
+                <!-- Empty State -->
+                <div id="history-empty" class="h-full min-h-[200px] flex flex-col items-center justify-center text-center text-zinc-500 px-4">
+                    <svg class="w-8 h-8 mb-2 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                    <p class="text-xs">No calculations yet.<br>Your past equations will appear here.</p>
+                </div>
+            </div>
+
+            <!-- Keyboard Shortcut Legend -->
+            <div class="mt-4 pt-3 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-500">
+                <span>Keyboard supported</span>
+                <span class="font-mono bg-zinc-800/80 text-zinc-400 px-1.5 py-0.5 rounded">0-9 • Enter • Esc</span>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Hidden textarea for safe clipboard copying inside sandboxed iframes -->
+    <textarea id="clipboard-helper" class="sr-only" aria-hidden="true"></textarea>
+
+    <script>
+        /**
+         * Modern Calculator Application
+         * Encapsulates arithmetic logic, floating-point precision handling,
+         * keyboard bindings, and calculation history management.
+         */
+        class Calculator {
+            constructor(previousOperandEl, currentOperandEl, historyListEl, historyEmptyEl, clearHistoryBtn) {
+                this.previousOperandEl = previousOperandEl;
+                this.currentOperandEl = currentOperandEl;
+                this.historyListEl = historyListEl;
+                this.historyEmptyEl = historyEmptyEl;
+                this.clearHistoryBtn = clearHistoryBtn;
+
+                this.history = [];
+                this.clear();
+            }
+
+            /**
+             * Resets all operands and operator states to default.
+             */
+            clear() {
+                this.currentOperand = '0';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.shouldResetScreen = false;
+                this.isError = false;
+                this.updateDisplay();
+            }
+
+            /**
+             * Deletes the last character from the current operand.
+             */
+            delete() {
+                if (this.isError) {
+                    this.clear();
+                    return;
+                }
+                if (this.shouldResetScreen) {
+                    this.currentOperand = '0';
+                    this.shouldResetScreen = false;
+                    this.updateDisplay();
+                    return;
+                }
+                if (this.currentOperand.length === 1 || (this.currentOperand.length === 2 && this.currentOperand.startsWith('-'))) {
+                    this.currentOperand = '0';
+                } else {
+                    this.currentOperand = this.currentOperand.slice(0, -1);
+                }
+                this.updateDisplay();
+            }
+
+            /**
+             * Appends a digit or decimal point to the current operand.
+             * @param {string} number - Digit ('0'-'9') or '.'
+             */
+            appendNumber(number) {
+                if (this.isError) {
+                    this.clear();
+                }
+
+                if (this.shouldResetScreen) {
+                    this.currentOperand = number === '.' ? '0.' : number;
+                    this.shouldResetScreen = false;
+                    this.updateDisplay();
+                    return;
+                }
+
+                // Prevent multiple decimals
+                if (number === '.' && this.currentOperand.includes('.')) return;
+
+                // Limit maximum input length to prevent display overflow
+                const rawDigits = this.currentOperand.replace(/[^0-9]/g, '');
+                if (rawDigits.length >= 15 && number !== '.') return;
+
+                if (this.currentOperand === '0' && number !== '.') {
+                    this.currentOperand = number;
+                } else {
+                    this.currentOperand += number;
+                }
+
+                this.updateDisplay();
+            }
+
+            /**
+             * Toggles the positive/negative sign of the current operand.
+             */
+            toggleSign() {
+                if (this.isError || this.currentOperand === '0') return;
+                
+                if (this.currentOperand.startsWith('-')) {
+                    this.currentOperand = this.currentOperand.slice(1);
+                } else {
+                    this.currentOperand = '-' + this.currentOperand;
+                }
+                this.shouldResetScreen = false;
+                this.updateDisplay();
+            }
+
+            /**
+             * Converts the current operand into a percentage.
+             * If an operation is active (e.g., 200 + 10%), calculates percentage relative to previousOperand.
+             */
+            applyPercent() {
+                if (this.isError) return;
+                const current = parseFloat(this.currentOperand);
+                if (isNaN(current)) return;
+
+                let result;
+                if (this.previousOperand !== '' && (this.operation === '+' || this.operation === '-')) {
+                    const prev = parseFloat(this.previousOperand);
+                    result = prev * (current / 100);
+                } else {
+                    result = current / 100;
+                }
+
+                this.currentOperand = this.formatPrecision(result).toString();
+                this.shouldResetScreen = false;
+                this.updateDisplay();
+            }
+
+            /**
+             * Sets the pending arithmetic operator and computes intermediate results if chained.
+             * @param {string} operation - '+', '-', '*', or '/'
+             */
+            chooseOperation(operation) {
+                if (this.isError) {
+                    this.clear();
+                    return;
+                }
+
+                // If user changes operator before entering second number
+                if (this.shouldResetScreen && this.previousOperand !== '') {
+                    this.operation = operation;
+                    this.updateDisplay();
+                    return;
+                }
+
+                if (this.previousOperand !== '') {
+                    this.compute(false);
+                    if (this.isError) return;
+                }
+
+                this.operation = operation;
+                this.previousOperand = this.currentOperand;
+                this.shouldResetScreen = true;
+                this.updateDisplay();
+            }
+
+            /**
+             * Evaluates the pending arithmetic operation.
+             * @param {boolean} recordHistory - Whether to log this calculation to the history panel.
+             */
+            compute(recordHistory = true) {
+                if (this.isError || this.operation == null || this.previousOperand === '') return;
+
+                const prev = parseFloat(this.previousOperand);
+                const current = parseFloat(this.currentOperand);
+                if (isNaN(prev) || isNaN(current)) return;
+
+                let computation;
+                switch (this.operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '*':
+                        computation = prev * current;
+                        break;
+                    case '/':
+                        if (current === 0) {
+                            this.triggerError('Cannot divide by 0');
+                            return;
+                        }
+                        computation = prev / current;
+                        break;
+                    default:
+                        return;
+                }
+
+                if (!isFinite(computation)) {
+                    this.triggerError('Overflow Error');
+                    return;
+                }
+
+                const cleanResult = this.formatPrecision(computation);
+                const formattedEquation = `${this.formatDisplayNumber(this.previousOperand)} ${this.getSymbol(this.operation)} ${this.formatDisplayNumber(this.currentOperand)}`;
+
+                if (recordHistory) {
+                    this.addToHistory(formattedEquation, cleanResult.toString());
+                }
+
+                this.currentOperand = cleanResult.toString();
+                this.operation = undefined;
+                this.previousOperand = '';
+                this.shouldResetScreen = true;
+                this.updateDisplay();
+            }
+
+            /**
+             * Displays an error state cleanly on screen.
+             * @param {string} message - Error text to display
+             */
+            triggerError(message) {
+                this.isError = true;
+                this.currentOperand = message;
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.shouldResetScreen = true;
+                this.updateDisplay();
+            }
+
+            /**
+             * Eliminates IEEE 754 floating point artifacts (e.g., 0.1 + 0.2 = 0.30000000000000004).
+             * @param {number} num
+             * @returns {number}
+             */
+            formatPrecision(num) {
+                return parseFloat(Number(num).toPrecision(12));
+            }
+
+            /**
+             * Maps internal operators to clean typographic symbols.
+             * @param {string} op
+             * @returns {string}
+             */
+            getSymbol(op) {
+                const map = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+                return map[op] || op;
+            }
+
+            /**
+             * Formats numeric strings with comma thousand separators while preserving decimals.
+             * @param {string} numberStr
+             * @returns {string}
+             */
+            formatDisplayNumber(numberStr) {
+                if (this.isError) return numberStr;
+                if (numberStr === '' || numberStr === '-') return numberStr;
+
+                // Handle scientific notation directly
+                if (numberStr.includes('e')) return numberStr;
+
+                const parts = numberStr.split('.');
+                const integerPart = parts[0];
+                const decimalPart = parts[1];
+
+                const isNegative = integerPart.startsWith('-');
+                const absInteger = isNegative ? integerPart.slice(1) : integerPart;
+                
+                const formattedInteger = absInteger.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                const sign = isNegative ? '-' : '';
+
+                if (decimalPart != null) {
+                    return `${sign}${formattedInteger}.${decimalPart}`;
+                }
+                return `${sign}${formattedInteger}`;
+            }
+
+            /**
+             * Updates the DOM display elements and dynamically adjusts font size for long numbers.
+             */
+            updateDisplay() {
+                const formattedCurrent = this.formatDisplayNumber(this.currentOperand);
+                this.currentOperandEl.textContent = formattedCurrent;
+
+                // Dynamic font scaling for long strings
+                if (this.isError) {
+                    this.currentOperandEl.className = 'font-mono text-rose-400 text-2xl sm:text-3xl font-medium tracking-tight text-right w-full leading-tight';
+                } else if (formattedCurrent.length > 14) {
+                    this.currentOperandEl.className = 'font-mono text-white text-xl sm:text-2xl font-semibold tracking-tight break-all text-right w-full leading-tight';
+                } else if (formattedCurrent.length > 10) {
+                    this.currentOperandEl.className = 'font-mono text-white text-2xl sm:text-3xl font-semibold tracking-tight break-all text-right w-full leading-tight';
+                } else {
+                    this.currentOperandEl.className = 'font-mono text-white text-3xl sm:text-4xl font-semibold tracking-tight break-all text-right w-full leading-tight';
+                }
+
+                if (this.operation != null && this.previousOperand !== '') {
+                    this.previousOperandEl.textContent = `${this.formatDisplayNumber(this.previousOperand)} ${this.getSymbol(this.operation)}`;
+                } else {
+                    this.previousOperandEl.textContent = '';
+                }
+            }
+
+            /**
+             * Adds a completed calculation to the history list and renders it.
+             * @param {string} equation
+             * @param {string} result
+             */
+            addToHistory(equation, result) {
+                this.history.unshift({ equation, result, id: Date.now() });
+                if (this.history.length > 50) {
+                    this.history.pop();
+                }
+                this.renderHistory();
+            }
+
+            /**
+             * Clears all stored calculation history.
+             */
+            clearHistory() {
+                this.history = [];
+                this.renderHistory();
+            }
+
+            /**
+             * Renders the history items in the sidebar panel.
+             */
+            renderHistory() {
+                // Remove existing rendered cards
+                const existingCards = this.historyListEl.querySelectorAll('.history-card');
+                existingCards.forEach(card => card.remove());
+
+                if (this.history.length === 0) {
+                    this.historyEmptyEl.classList.remove('hidden');
+                    this.clearHistoryBtn.disabled = true;
+                    return;
+                }
+
+                this.historyEmptyEl.classList.add('hidden');
+                this.clearHistoryBtn.disabled = false;
+
+                this.history.forEach(item => {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'history-card w-full text-right p-3 rounded-2xl bg-obsidian/60 hover:bg-zinc-800/80 border border-zinc-800/70 transition-all duration-150 group flex flex-col items-end';
+                    card.title = 'Click to reuse this result';
+
+                    const eqSpan = document.createElement('span');
+                    eqSpan.className = 'font-mono text-xs text-zinc-400 group-hover:text-zinc-300 mb-1 break-all';
+                    eqSpan.textContent = `${item.equation} =`;
+
+                    const resSpan = document.createElement('span');
+                    resSpan.className = 'font-mono text-base font-semibold text-indigo-400 group-hover:text-indigo-300 break-all';
+                    resSpan.textContent = this.formatDisplayNumber(item.result);
+
+                    card.appendChild(eqSpan);
+                    card.appendChild(resSpan);
+
+                    // Clicking a history item loads its result back into the calculator
+                    card.addEventListener('click', () => {
+                        this.isError = false;
+                        this.currentOperand = item.result;
+                        this.shouldResetScreen = true;
+                        this.updateDisplay();
+                    });
+
+                    this.historyListEl.appendChild(card);
+                });
+            }
+        }
+
+        // Initialize DOM References & Application
+        document.addEventListener('DOMContentLoaded', () => {
+            const previousOperandEl = document.getElementById('previous-operand');
+            const currentOperandEl = document.getElementById('current-operand');
+            const historyListEl = document.getElementById('history-list');
+            const historyEmptyEl = document.getElementById('history-empty');
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+            const toggleHistoryBtn = document.getElementById('toggle-history-btn');
+            const historyPanel = document.getElementById('history-panel');
+            const copyBtn = document.getElementById('copy-btn');
+            const copyToast = document.getElementById('copy-toast');
+            const clipboardHelper = document.getElementById('clipboard-helper');
+
+            const calc = new Calculator(
+                previousOperandEl,
+                currentOperandEl,
+                historyListEl,
+                historyEmptyEl,
+                clearHistoryBtn
+            );
+
+            // Button Click Listeners
+            document.querySelectorAll('[data-number]').forEach(button => {
+                button.addEventListener('click', () => {
+                    calc.appendNumber(button.dataset.number);
+                });
+            });
+
+            document.querySelectorAll('[data-operator]').forEach(button => {
+                button.addEventListener('click', () => {
+                    calc.chooseOperation(button.dataset.operator);
+                });
+            });
+
+            document.querySelectorAll('[data-action]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const action = button.dataset.action;
+                    if (action === 'clear') calc.clear();
+                    else if (action === 'delete') calc.delete();
+                    else if (action === 'equals') calc.compute(true);
+                    else if (action === 'sign') calc.toggleSign();
+                    else if (action === 'percent') calc.applyPercent();
+                });
+            });
+
+            // Clear History Listener
+            clearHistoryBtn.addEventListener('click', () => {
+                calc.clearHistory();
+            });
+
+            // Mobile History Panel Drawer Toggle
+            toggleHistoryBtn.addEventListener('click', () => {
+                const isHidden = historyPanel.classList.contains('hidden');
+                if (isHidden) {
+                    historyPanel.classList.remove('hidden');
+                    historyPanel.classList.add('flex');
+                    toggleHistoryBtn.classList.add('text-indigo-400', 'bg-indigo-500/15');
+                } else {
+                    historyPanel.classList.add('hidden');
+                    historyPanel.classList.remove('flex');
+                    toggleHistoryBtn.classList.remove('text-indigo-400', 'bg-indigo-500/15');
+                }
+            });
+
+            // Copy Result to Clipboard (iframe-safe fallback)
+            copyBtn.addEventListener('click', () => {
+                if (calc.isError) return;
+                try {
+                    clipboardHelper.value = calc.currentOperand;
+                    clipboardHelper.select();
+                    document.execCommand('copy');
+                    
+                    copyToast.classList.remove('opacity-0');
+                    setTimeout(() => {
+                        copyToast.classList.add('opacity-0');
+                    }, 1500);
+                } catch (err) {
+                    console.error('Copy failed:', err);
+                }
+            });
+
+            // Full Keyboard Support with Visual Keypress Feedback
+            window.addEventListener('keydown', (e) => {
+                // Ignore shortcuts with Ctrl/Cmd/Alt modifiers (except Shift for + or *)
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+                let key = e.key;
+                if (key === ',') key = '.'; // Support comma as decimal separator
+
+                let matchedBtn = null;
+
+                if ((key >= '0' && key <= '9') || key === '.') {
+                    e.preventDefault();
+                    calc.appendNumber(key);
+                    matchedBtn = document.querySelector(`[data-key="${key}"]`);
+                } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                    e.preventDefault();
+                    calc.chooseOperation(key);
+                    matchedBtn = document.querySelector(`[data-key="${key}"]`);
+                } else if (key === '%') {
+                    e.preventDefault();
+                    calc.applyPercent();
+                    matchedBtn = document.querySelector(`[data-key="%"]`);
+                } else if (key === 'Enter' || key === '=') {
+                    e.preventDefault();
+                    calc.compute(true);
+                    matchedBtn = document.querySelector(`[data-key="Enter"]`);
+                } else if (key === 'Backspace' || key === 'Delete') {
+                    e.preventDefault();
+                    calc.delete();
+                    matchedBtn = document.querySelector(`[data-key="Backspace"]`);
+                } else if (key === 'Escape' || key.toLowerCase() === 'c') {
+                    e.preventDefault();
+                    calc.clear();
+                    matchedBtn = document.querySelector(`[data-key="Escape"]`);
+                }
+
+                // Trigger tactile visual press effect on corresponding UI button
+                if (matchedBtn) {
+                    matchedBtn.classList.add('scale-95', 'brightness-125');
+                    setTimeout(() => {
+                        matchedBtn.classList.remove('scale-95', 'brightness-125');
+                    }, 120);
+                }
+            });
+        });
+    </script>
 </body>
 </html>
