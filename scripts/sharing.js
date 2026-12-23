@@ -24,6 +24,14 @@
     return url.toString();
   }
 
+  async function parseErrorMessage(res, fallbackPrefix) {
+    const data = await res.json().catch(() => null);
+    if (data && typeof data.error === "string" && data.error.trim()) {
+      return data.error;
+    }
+    return `${fallbackPrefix} (${res.status})`;
+  }
+
   async function saveShare(payload) {
     if (!API) throw new Error("SHARING_API is not configured.");
     const res = await fetch(`${API}/share`, {
@@ -32,7 +40,7 @@
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      throw new Error(`Save failed (${res.status})`);
+      throw new Error(await parseErrorMessage(res, "Save failed"));
     }
     const { id, deleteToken } = await res.json();
     return {
@@ -47,7 +55,7 @@
     if (!API) throw new Error("SHARING_API is not configured.");
     const res = await fetch(`${API}/share?id=${encodeURIComponent(gameId)}`);
     if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`Load failed (${res.status})`);
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Load failed"));
     return res.json();
   }
 
@@ -57,23 +65,24 @@
       method: "DELETE",
       headers: { "X-Delete-Token": deleteToken },
     });
-    if (!res.ok) throw new Error(`Delete failed (${res.status})`);
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Delete failed"));
     return res.json();
   }
 
   async function initSharingUI() {
-    const statusEl = document.getElementById("share-status");
+    const statusEl =
+      document.getElementById("share-status") || document.getElementById("status");
     const resultEl = document.getElementById("share-result");
     const shareLinkInput = document.getElementById("share-link");
     const deleteLinkInput = document.getElementById("delete-link");
-    const shareBtn = document.getElementById("share-game");
+    const shareBtn =
+      document.getElementById("share-btn") || document.getElementById("share-game");
     const deleteSharedBtn = document.getElementById("delete-shared");
     const sharedActions = document.getElementById("shared-actions");
     const expiryEl = document.getElementById("shared-expiry");
 
     const { gameId, deleteToken } = getParams();
 
-    // If opened via a private delete link, delete immediately (or confirm first in production)
     if (gameId && deleteToken) {
       try {
         await deleteShare(gameId, deleteToken);
@@ -88,11 +97,12 @@
       return;
     }
 
-    // If opened with ?game=..., load it
     if (gameId) {
       try {
         const data = await loadShare(gameId);
-        window.dispatchEvent(new CustomEvent("shared-game-loaded", { detail: { gameId, data } }));
+        window.dispatchEvent(
+          new CustomEvent("shared-game-loaded", { detail: { gameId, data } })
+        );
         if (sharedActions) sharedActions.hidden = false;
         if (deleteSharedBtn && deleteToken) deleteSharedBtn.hidden = false;
         if (!data && statusEl) statusEl.textContent = "找不到此分享或已過期。";
@@ -101,7 +111,20 @@
       }
     }
 
-    // Wire Save & Share button
+    if (deleteSharedBtn && gameId && deleteToken) {
+      deleteSharedBtn.addEventListener("click", async () => {
+        try {
+          deleteSharedBtn.disabled = true;
+          await deleteShare(gameId, deleteToken);
+          if (statusEl) statusEl.textContent = "分享已刪除。";
+        } catch (err) {
+          if (statusEl) statusEl.textContent = err.message;
+        } finally {
+          deleteSharedBtn.disabled = false;
+        }
+      });
+    }
+
     if (shareBtn) {
       shareBtn.addEventListener("click", async () => {
         try {
@@ -112,7 +135,9 @@
             ? await window.getCustomSharePayload()
             : {
                 title: document.getElementById("game-title")?.value || "自定義主題",
-                levelCount: Number(document.getElementById("level-count")?.value || 10),
+                levelCount: Number(
+                  document.getElementById("level-count")?.value || 10
+                ),
                 createdAt: Date.now(),
               };
 
@@ -130,15 +155,24 @@
       });
     }
 
-    // Copy buttons
     document.getElementById("copy-share")?.addEventListener("click", async () => {
-      if (shareLinkInput?.value) await navigator.clipboard?.writeText(shareLinkInput.value);
+      if (shareLinkInput?.value) {
+        await navigator.clipboard?.writeText(shareLinkInput.value);
+      }
     });
     document.getElementById("copy-delete")?.addEventListener("click", async () => {
-      if (deleteLinkInput?.value) await navigator.clipboard?.writeText(deleteLinkInput.value);
+      if (deleteLinkInput?.value) {
+        await navigator.clipboard?.writeText(deleteLinkInput.value);
+      }
     });
   }
 
-  window.SharingAPI = { saveShare, loadShare, deleteShare, buildShareUrl, buildDeleteUrl };
+  window.SharingAPI = {
+    saveShare,
+    loadShare,
+    deleteShare,
+    buildShareUrl,
+    buildDeleteUrl,
+  };
   document.addEventListener("DOMContentLoaded", initSharingUI);
 })();
